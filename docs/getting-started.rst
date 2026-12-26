@@ -62,11 +62,37 @@ In addition, the :class:`~uniswap.Uniswap` class takes several optional paramete
 Environment Variables
 `````````````````````
 
-The program expects an environment variables to be set in order to run the program. You can use an Infura node, since the transactions are being signed locally and broadcast as a raw transaction. The environment variable is:
+The examples below use Ethereum mainnet. If you pass neither a Web3 instance
+nor a provider URL, the synchronous ``Uniswap`` constructor reads the
+``PROVIDER`` environment variable. An explicit ``web3=`` takes precedence over
+``provider=``.
 
-.. code:: sh
+For a hosted node, compare the network, technology and request limits of
+Ethereum API plans in a directory such as
+`Chain.Love <https://eth.chain.love/toolbox/apis>`_. Look for mainnet and
+EVM JSON-RPC. Obtain the HTTP(S) endpoint from the provider and keep any
+credentials in the URL out of source control and logs.
 
-    PROVIDER  # HTTP Provider for web3
+A node can answer ``eth_chainId`` but reject ``net_version``. The constructor
+uses the latter to select a network, then calls ``eth_getTransactionCount``.
+With ``PROVIDER`` set, check those reads before initializing the client.
+This example needs no wallet or private key.
+
+.. code:: python
+
+    import os
+
+    from web3 import Web3
+
+    w3 = Web3(Web3.HTTPProvider(os.environ["PROVIDER"], request_kwargs={"timeout": 10}))
+    if w3.eth.chain_id != 1 or int(w3.net.version) != 1:
+        raise ValueError("Expected Ethereum mainnet")
+    w3.eth.get_transaction_count("0x" + "0" * 40)
+    print("Mainnet ID and startup reads OK")
+
+If a method is unavailable, check which RPC methods the endpoint supports.
+These checks cover the startup reads only. They do not test contract calls
+or access to historical state.
 
 Gas pricing
 ```````````
